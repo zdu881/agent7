@@ -1,0 +1,28 @@
+INFO:core.synthesis_engine:Synthesizing from MIDI: ../midi_5/midi_processing/test_midis/Blinding_Lights.mid
+INFO:core.synthesis_engine:Step 1: Processing MIDI to target sequence...
+INFO:core.synthesis_engine:  Generated 23 target units
+INFO:core.synthesis_engine:Step 2: Retrieving candidate units...
+Traceback (most recent call last):
+  File "/data/home/sim6g/hajimi/agent7/examples/synthesize_from_midi.py", line 33, in main
+    result = engine.synthesize_from_midi(
+  File "/data/home/sim6g/hajimi/agent7/core/synthesis_engine.py", line 111, in synthesize_from_midi
+    result = self.synthesize_from_targets(targets, output_path)
+  File "/data/home/sim6g/hajimi/agent7/core/synthesis_engine.py", line 141, in synthesize_from_targets
+    waveform, unit_sequence = self._full_pipeline(targets)
+  File "/data/home/sim6g/hajimi/agent7/core/synthesis_engine.py", line 174, in _full_pipeline
+    candidates = self.unit_selector.batch_select(targets, top_k=top_k)
+  File "/data/home/sim6g/hajimi/agent7/core/unit_selector.py", line 88, in batch_select
+    candidates = self.select_candidates(target, top_k=top_k)
+  File "/data/home/sim6g/hajimi/agent7/core/unit_selector.py", line 57, in select_candidates
+    results = self.db.search(query, top_k=top_k)
+AttributeError: 'MorphemeSearchInterface' object has no attribute 'search'
+============================================================
+Agent7: Unit Selection Synthesis Engine
+============================================================
+MIDI: ../midi_5/midi_processing/test_midis/Blinding_Lights.mid
+Output: tests/blinding_lights_full.wav
+Track: Lead
+============================================================
+
+
+✗ Synthesis failed: 'MorphemeSearchInterface' object has no attribute 'search'

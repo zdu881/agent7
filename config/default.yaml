@@ -1,0 +1,50 @@
+# Agent7 Configuration File
+
+database:
+  path: "/data/home/sim6g/hajimi/agent4/database/audio_library.db"
+  cache_size: 1000
+  preload: false
+
+target:
+  f0_interpolation: "smooth"  # step, linear, smooth
+  vibrato_detection: true
+  context_window: 2  # 前后各2个单元
+
+unit_selection:
+  top_k: 50
+  use_cache: true
+  parallel_query: false
+
+costs:
+  weights:
+    f0: 1.0
+    duration: 0.8
+    phoneme: 2.0
+    spectral: 1.5
+    speaker: 2.0
+    concat_spectral: 1.0
+    concat_f0: 0.8
+    concat_energy: 0.6
+    
+  thresholds:
+    max_f0_deviation: 0.3  # 30% deviation
+    max_duration_deviation: 0.5  # 50% deviation
+
+viterbi:
+  beam_width: null  # null for full search, int for beam search
+  pruning_threshold: 100.0  # 剪枝阈值
+
+synthesis:
+  sample_rate: 16000
+  pitch_shift_method: "psola"  # psola, phase_vocoder
+  time_stretch_method: "wsola"  # wsola, phase_vocoder
+  crossfade_duration: 0.01  # 10ms
+  
+  post_processing:
+    enable: true
+    normalize: true
+    highpass: true
+    highpass_cutoff: 80.0
+    remove_dc: true
+    limit: true
+    limiter_threshold: 0.95
