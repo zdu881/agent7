@@ -138,6 +138,7 @@ class QualityAssurance:
         """回退级别1：放宽 F0 和 duration 约束"""
         # 扩大搜索范围
         relaxed_target = TargetUnit(
+            index=target.index,
             f0=target.f0,
             duration=target.duration,
             phoneme=target.phoneme,
@@ -170,6 +171,7 @@ class QualityAssurance:
         """回退级别2：使用通用单元（忽略音素约束）"""
         # 创建通用目标（只保留 F0 和 duration）
         generic_target = TargetUnit(
+            index=target.index,
             f0=target.f0,
             duration=target.duration,
             phoneme=None,  # 忽略音素

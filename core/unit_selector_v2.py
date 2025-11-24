@@ -180,7 +180,7 @@ class UnitSelectorV2:
         """从数据库加载单个候选单元"""
         query = """
             SELECT 
-                m.id, m.file_path, m.phoneme, m.speaker_id,
+                m.id, m.file_path, m.category,
                 f.f0_mean, f.f0_std, f.f0_min, f.f0_max,
                 f.duration, f.rms_energy, f.quality_score,
                 f.mfcc, f.embedding
@@ -201,12 +201,12 @@ class UnitSelectorV2:
             audio_path=row['file_path'],
             start_sample=0,
             end_sample=0,
-            phoneme=row['phoneme'],
+            phoneme=row['category'],  # 使用 category 作为 phoneme
             f0_mean=row['f0_mean'],
             f0_std=row['f0_std'],
             duration=row['duration'],
             energy_mean=row['rms_energy'],
-            speaker_id=row['speaker_id'],
+            speaker_id=None,  # 数据库中无此字段
             quality_score=row['quality_score'],
         )
         

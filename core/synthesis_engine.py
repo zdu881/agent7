@@ -14,8 +14,10 @@ import yaml
 
 from core.data_structures import TargetUnit, CandidateUnit, SynthesisResult
 from core.target_processor import TargetProcessor
-from core.unit_selector import UnitSelector
-from core.cost_function import CostFunction
+from core.unit_selector_v2 import UnitSelectorV2
+from core.cost_function_v2 import CostFunctionV2
+from core.quality_assurance import QualityAssurance
+from core.adaptive_tuner import AdaptiveParameterTuner
 from core.viterbi_search import ViterbiSearch
 from core.waveform_synthesizer import WaveformSynthesizer
 from core.database_adapter import DatabaseAdapter
@@ -62,14 +64,32 @@ class SynthesisEngine:
         target_config = self.config.get('target', {})
         self.target_processor = TargetProcessor(target_config)
         
-        # 单元选择器
+        # 单元选择器 V2 (带 FAISS)
         selector_config = self.config.get('unit_selection', {})
-        self.unit_selector = UnitSelector(self.db, selector_config)
+        index_path = db_config.get('index_path')
+        self.unit_selector = UnitSelectorV2(
+            db_path=db_path,
+            index_path=index_path,
+            config=selector_config
+        )
         
-        # 代价函数
+        # 代价函数 V2 (连续性优化)
         cost_config = self.config.get('costs', {})
         cost_weights = cost_config.get('weights', {})
-        self.cost_function = CostFunction(cost_weights)
+        phase2_config = self.config.get('phase2', {})
+        self.cost_function = CostFunctionV2(
+            weights=cost_weights,
+            config=phase2_config
+        )
+        
+        # 质量保证模块
+        self.qa = QualityAssurance(config=phase2_config)
+        
+        # 自适应参数调整器
+        self.tuner = AdaptiveParameterTuner(
+            base_weights=cost_weights,
+            config=phase2_config
+        )
         
         # Viterbi 搜索
         viterbi_config = self.config.get('viterbi', {})
@@ -161,23 +181,45 @@ class SynthesisEngine:
         self,
         targets: List[TargetUnit]
     ) -> tuple:
-        """完整合成流程
+        """完整合成流程 (Phase 2 增强版)
         
         Returns:
             (waveform, unit_sequence)
         """
-        # 1. 候选检索
-        self.logger.info("Step 2: Retrieving candidate units...")
+        # 1. 自适应权重调整
+        self.logger.info("Step 2a: Adaptive parameter tuning...")
+        adapted_weights = self.tuner.recommend_weights(targets)
+        self.cost_function.update_weights(adapted_weights)
+        
+        # 2. 候选检索 (带冗余)
+        self.logger.info("Step 2b: Retrieving candidate units...")
         top_k = self.config.get('unit_selection', {}).get('top_k', 50)
-        candidates = self.unit_selector.batch_select(targets, top_k=top_k)
+        all_candidates = []
         
-        total_candidates = sum(len(cands) for cands in candidates)
+        for i, target in enumerate(targets):
+            # 检索候选
+            candidates = self.unit_selector.select_candidates(target, top_k=top_k)
+            
+            # 应用冗余策略
+            candidates = self.qa.apply_redundancy(candidates, top_k=top_k)
+            
+            # 回退策略（确保足够候选）
+            if len(candidates) < 10:
+                candidates, level = self.qa.ensure_candidates(
+                    target, candidates, self.unit_selector, min_candidates=10
+                )
+                if level > 0:
+                    self.logger.warning(f"Target {i}: Fallback level {level} activated")
+            
+            all_candidates.append(candidates)
+        
+        total_candidates = sum(len(cands) for cands in all_candidates)
         self.logger.info(f"  Retrieved {total_candidates} candidates "
-                        f"({len(candidates)} targets × ~{top_k} each)")
+                        f"({len(all_candidates)} targets × ~{top_k} each)")
         
-        # 2. Viterbi 搜索
+        # 3. Viterbi 搜索
         self.logger.info("Step 3: Running Viterbi search...")
-        optimal_units = self.viterbi.search(targets, candidates)
+        optimal_units = self.viterbi.search(targets, all_candidates)
         
         if not optimal_units:
             raise RuntimeError("Viterbi search failed to find a path")
@@ -185,7 +227,12 @@ class SynthesisEngine:
         path_cost = self.viterbi.get_path_cost(targets, optimal_units)
         self.logger.info(f"  Found optimal path (cost: {path_cost:.2f})")
         
-        # 3. 波形合成
+        # 4. 序列验证
+        is_valid, issues = self.qa.validate_sequence(optimal_units, targets)
+        if not is_valid:
+            self.logger.warning(f"Sequence validation issues: {issues}")
+        
+        # 5. 波形合成
         self.logger.info("Step 4: Synthesizing waveform...")
         waveform = self.synthesizer.synthesize(optimal_units, targets)
         self.logger.info(f"  Generated {len(waveform)/self.sr:.2f}s audio")

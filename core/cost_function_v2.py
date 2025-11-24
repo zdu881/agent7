@@ -276,6 +276,14 @@ class CostFunctionV2:
             'avg_energy': None,
         }
     
+    def update_weights(self, new_weights: dict):
+        """更新权重
+        
+        Args:
+            new_weights: 新的权重字典
+        """
+        self.weights.update(new_weights)
+    
     def batch_target_cost(
         self,
         targets: List[TargetUnit],
