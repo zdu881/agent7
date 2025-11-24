@@ -36,15 +36,18 @@ def test_sequence_detection():
         LIMIT 5
     """
     
+    # 先执行查询
+    cursor.execute(query)
     results = cursor.fetchall()
     
     if not results:
         print("✗ No consecutive sequences found!")
+        conn.close()
         return
     
     print(f"✓ Found {len(results)} consecutive pairs")
     print("\nExample pairs:")
-    for row in cursor.execute(query):
+    for row in results:
         print(f"  {row['id1']} → {row['id2']}")
         print(f"    Source: {row['source_file'][:40]}...")
         print(f"    Index: {row['sequence_index']} → {row['sequence_index']+1}")
