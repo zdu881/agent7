@@ -181,6 +181,7 @@ class UnitSelectorV2:
         query = """
             SELECT 
                 m.id, m.file_path, m.category,
+                m.source_file, m.sequence_index, m.prev_morph_id, m.next_morph_id,
                 f.f0_mean, f.f0_std, f.f0_min, f.f0_max,
                 f.duration, f.rms_energy, f.quality_score,
                 f.mfcc, f.embedding
@@ -208,6 +209,11 @@ class UnitSelectorV2:
             energy_mean=row['rms_energy'],
             speaker_id=None,  # 数据库中无此字段
             quality_score=row['quality_score'],
+            # Phase 2.5: 序列信息
+            source_file=row['source_file'],
+            sequence_index=row['sequence_index'],
+            prev_morph_id=row['prev_morph_id'],
+            next_morph_id=row['next_morph_id'],
         )
         
         # 加载 MFCC 特征

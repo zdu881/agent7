@@ -48,6 +48,12 @@ class CandidateUnit:
     # 特征向量
     features: Optional[np.ndarray] = None   # 特征向量（用于匹配）
     
+    # 序列信息（Phase 2.5 新增）
+    source_file: Optional[str] = None       # 源文件名
+    sequence_index: Optional[int] = None    # 在源文件中的序列索引
+    prev_morph_id: Optional[str] = None     # 前一个语素ID
+    next_morph_id: Optional[str] = None     # 后一个语素ID
+    
     # 元数据
     speaker_id: Optional[str] = None        # 说话人ID
     quality_score: float = 1.0              # 质量分数 (0-1)

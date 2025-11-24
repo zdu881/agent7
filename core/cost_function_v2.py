@@ -118,8 +118,12 @@ class CostFunctionV2:
         timbre_penalty = self._timbre_consistency_penalty(unit1, unit2)
         cost += self.weights.get('timbre', 1.5) * timbre_penalty
         
-        # 4. 同源加成（Phase 2 新增）
-        if self._is_same_source(unit1, unit2):
+        # 4. 连续序列加成（Phase 2.5 新增 - 最重要！）
+        if self._is_consecutive_sequence(unit1, unit2):
+            # 如果是原始连续序列，给予巨大加成
+            cost *= 0.1  # 降低到原来的 10%！
+        elif self._is_same_source(unit1, unit2):
+            # 同源但不连续，仍有加成
             cost *= (1.0 / self.same_source_boost)  # 降低代价
         
         # 5. 长期连续性（Phase 2 新增）
@@ -177,16 +181,43 @@ class CostFunctionV2:
         
         return 0.5  # 默认中等惩罚
     
+    def _is_consecutive_sequence(
+        self, 
+        unit1: CandidateUnit, 
+        unit2: CandidateUnit
+    ) -> bool:
+        """检查是否为原始录音中的连续序列
+        
+        这是最强的连续性约束！
+        """
+        # 方法 1: 通过 next_morph_id 检查
+        if unit1.next_morph_id and unit2.unit_id:
+            if unit1.next_morph_id == unit2.unit_id:
+                return True
+        
+        # 方法 2: 通过 source_file + sequence_index 检查
+        if (unit1.source_file and unit2.source_file and 
+            unit1.sequence_index is not None and unit2.sequence_index is not None):
+            if (unit1.source_file == unit2.source_file and 
+                unit2.sequence_index == unit1.sequence_index + 1):
+                return True
+        
+        return False
+    
     def _is_same_source(
         self, 
         unit1: CandidateUnit, 
         unit2: CandidateUnit
     ) -> bool:
-        """检查是否来自同一音频源
+        """检查是否来自同一音频源（但不一定连续）
         
-        注意：数据库中无 speaker_id 列，仅基于音频文件路径判断
+        注意：数据库中无 speaker_id 列，使用 source_file 判断
         """
-        # 检查音频文件（主要约束）
+        # 优先使用 source_file
+        if unit1.source_file and unit2.source_file:
+            return unit1.source_file == unit2.source_file
+        
+        # 回退：检查音频文件路径
         if unit1.audio_path and unit2.audio_path:
             return unit1.audio_path == unit2.audio_path
         
