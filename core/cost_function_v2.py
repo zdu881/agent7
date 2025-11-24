@@ -69,10 +69,11 @@ class CostFunctionV2:
             dur_diff = abs(target.duration - candidate.duration) / target.duration
             cost += self.weights.get('duration', 0.8) * dur_diff
         
-        # 3. 音素代价
+        # 3. 音素代价（使用 category 代替 phoneme）
+        # 注意：数据库中无 phoneme 列，使用 category，权重降低避免过度惩罚
         if target.phoneme and candidate.phoneme:
             if target.phoneme != candidate.phoneme:
-                cost += self.weights.get('phoneme', 2.0)
+                cost += self.weights.get('phoneme', 0.5)  # 降低权重从 2.0 到 0.5
         
         # 4. 质量代价（Phase 2 新增）
         quality_penalty = 1.0 - candidate.quality_score
@@ -181,13 +182,11 @@ class CostFunctionV2:
         unit1: CandidateUnit, 
         unit2: CandidateUnit
     ) -> bool:
-        """检查是否来自同一音频源"""
-        # 检查说话人
-        if unit1.speaker_id and unit2.speaker_id:
-            if unit1.speaker_id != unit2.speaker_id:
-                return False
+        """检查是否来自同一音频源
         
-        # 检查音频文件（更强的约束）
+        注意：数据库中无 speaker_id 列，仅基于音频文件路径判断
+        """
+        # 检查音频文件（主要约束）
         if unit1.audio_path and unit2.audio_path:
             return unit1.audio_path == unit2.audio_path
         

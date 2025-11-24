@@ -128,6 +128,13 @@ class WaveformSynthesizer:
     def _load_segment(self, unit: CandidateUnit) -> np.ndarray:
         """从数据库加载音频片段"""
         try:
+            # 特殊处理：静音单元
+            if unit.unit_id == '__SILENCE__' or not unit.audio_path or unit.audio_path == '':
+                # 生成静音片段
+                duration = unit.duration if unit.duration > 0 else 0.1
+                silence_samples = int(duration * self.sr)
+                return np.zeros(silence_samples, dtype=np.float32)
+            
             audio, sr = sf.read(unit.audio_path)
             
             # 重采样（如果需要）
