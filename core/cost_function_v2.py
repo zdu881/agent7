@@ -64,10 +64,26 @@ class CostFunctionV2:
             f0_weight = self._adaptive_f0_weight(target.f0)
             cost += f0_weight * f0_diff
         
-        # 2. 时长代价
+        # 2. 时长代价 (优化版：允许时间伸缩)
         if target.duration > 0 and candidate.duration > 0:
-            dur_diff = abs(target.duration - candidate.duration) / target.duration
-            cost += self.weights.get('duration', 0.8) * dur_diff
+            ratio = candidate.duration / target.duration
+            # 理想比例是 1.0。允许 0.5x 到 2.0x 的伸缩
+            # 使用对数比例来对称处理拉伸和压缩
+            stretch_factor = abs(np.log2(ratio))  # log2(1)=0, log2(2)=1, log2(0.5)=1
+            
+            # 如果在合理范围内 (0.5x - 2.0x)，代价较小
+            # 超过范围则代价指数增长
+            if 0.5 <= ratio <= 2.0:
+                dur_cost = stretch_factor * 0.5
+            else:
+                dur_cost = stretch_factor * 2.0
+                
+            cost += self.weights.get('duration', 0.8) * dur_cost
+
+        # 2.5 短语素惩罚 (防止古神低语)
+        # 惩罚小于 200ms 的语素，除非目标本身就很短
+        if candidate.duration < 0.2 and target.duration > 0.15:
+            cost += 2.0 * (0.2 - candidate.duration)
         
         # 3. 音素代价（使用 category 代替 phoneme）
         # 注意：数据库中无 phoneme 列，使用 category，权重降低避免过度惩罚
