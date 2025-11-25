@@ -1,0 +1,26 @@
+INFO:root:Database connected: 43,297 morphemes available
+INFO:core.synthesis_engine:Database loaded: /data/home/sim6g/hajimi/agent4/database/audio_library.db
+INFO:core.synthesis_engine:Synthesizing from MIDI: ../HotelCalifornia.mid
+INFO:core.synthesis_engine:Step 1: Processing MIDI to target sequence...
+INFO:core.synthesis_engine:  Generated 0 target units
+Traceback (most recent call last):
+  File "/data/home/sim6g/hajimi/agent7/examples/synthesize_from_midi.py", line 33, in main
+    result = engine.synthesize_from_midi(
+  File "/data/home/sim6g/hajimi/agent7/core/synthesis_engine.py", line 129, in synthesize_from_midi
+    result = self.synthesize_from_targets(targets, output_path)
+  File "/data/home/sim6g/hajimi/agent7/core/synthesis_engine.py", line 156, in synthesize_from_targets
+    raise ValueError("Empty target sequence")
+ValueError: Empty target sequence
+
+ERROR conda.cli.main_run:execute(125): `conda run python examples/synthesize_from_midi.py ../HotelCalifornia.mid test_output/hotel_california_phase2.5.wav --config config/default.yaml` failed. (See above for error)
+============================================================
+Agent7: Unit Selection Synthesis Engine
+============================================================
+MIDI: ../HotelCalifornia.mid
+Output: test_output/hotel_california_phase2.5.wav
+============================================================
+
+✓ Loaded FAISS index: 40368 vectors
+
+✗ Synthesis failed: Empty target sequence
+

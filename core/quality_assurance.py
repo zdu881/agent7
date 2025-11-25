@@ -192,6 +192,77 @@ class QualityAssurance:
         
         selector.config = original_config
         
+        # 如果候选仍然不足，尝试 Level 2.5（变调）
+        if len(candidates) < 10:
+            candidates.extend(self._fallback_level2_5(target, selector))
+        
+        return candidates
+    
+    def _fallback_level2_5(
+        self,
+        target: TargetUnit,
+        selector: 'UnitSelector'
+    ) -> List[CandidateUnit]:
+        """回退级别2.5：变调回退（搜索相邻八度）"""
+        import copy
+        import logging
+        logger = logging.getLogger(__name__)
+        
+        logger.info(f"Level 2.5: Pitch shift fallback for F0={target.f0:.1f}Hz")
+        
+        # 保存原始配置
+        original_config = getattr(selector, 'config', {})
+        
+        # 使用极宽松的容差（类似 Level 2）
+        selector.config = {
+            **original_config,
+            'f0_tolerance': 0.8,
+            'duration_tolerance': 1.0,
+            'quality_threshold': 0.1,
+        }
+        
+        candidates = []
+        
+        # 策略 1: 搜索高八度（用于降调）- 适用于低音区
+        if target.f0 < 300:
+            high_target = TargetUnit(
+                index=target.index,
+                f0=target.f0 * 2,  # 高八度
+                duration=target.duration,
+                phoneme=None,
+                energy=target.energy if hasattr(target, 'energy') else 0.5
+            )
+            high_candidates = selector.select_candidates(high_target, top_k=30)
+            for c in high_candidates:
+                c_copy = copy.copy(c)
+                c_copy.pitch_shift_ratio = 0.5  # 需要降调 50%
+                c_copy.quality_score *= 0.8  # 降低质量分（变调有损）
+                candidates.append(c_copy)
+            
+            logger.info(f"  High octave ({target.f0*2:.1f}Hz): found {len(high_candidates)} candidates")
+        
+        # 策略 2: 搜索低八度（用于升调）- 适用于中高音区
+        if target.f0 > 200:
+            low_target = TargetUnit(
+                index=target.index,
+                f0=target.f0 / 2,  # 低八度
+                duration=target.duration,
+                phoneme=None,
+                energy=target.energy if hasattr(target, 'energy') else 0.5
+            )
+            low_candidates = selector.select_candidates(low_target, top_k=30)
+            for c in low_candidates:
+                c_copy = copy.copy(c)
+                c_copy.pitch_shift_ratio = 2.0  # 需要升调 100%
+                c_copy.quality_score *= 0.8
+                candidates.append(c_copy)
+            
+            logger.info(f"  Low octave ({target.f0/2:.1f}Hz): found {len(low_candidates)} candidates")
+        
+        # 恢复原始配置
+        selector.config = original_config
+        
+        logger.info(f"  Total pitch-shift candidates: {len(candidates)}")
         return candidates
     
     def _fallback_level3(self, target: TargetUnit) -> CandidateUnit:

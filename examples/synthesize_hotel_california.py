@@ -83,9 +83,8 @@ def main():
         print("ERROR: No notes found!")
         return
     
-    # 只取前 100 个音符测试
-    notes = notes[:100]
-    print(f"Using first {len(notes)} notes for synthesis")
+    # 处理完整歌曲
+    print(f"Processing all {len(notes)} notes (full song)")
     
     # 转换为目标
     print("\nStep 2: Converting to targets...")

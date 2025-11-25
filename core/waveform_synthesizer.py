@@ -152,6 +152,22 @@ class WaveformSynthesizer:
             if audio.dtype != np.float32:
                 audio = audio.astype(np.float32)
             
+            # Level 2.5: 应用变调（如果需要）
+            if hasattr(unit, 'pitch_shift_ratio') and unit.pitch_shift_ratio != 1.0:
+                try:
+                    import sys
+                    sys.path.insert(0, '/data/home/sim6g/hajimi/agent6')
+                    from audio_processing.pitch_shift import psola_shift
+                    
+                    # 转换 ratio 到 semitones: ratio = 2^(semitones/12)
+                    # semitones = 12 * log2(ratio)
+                    semitones = 12 * np.log2(unit.pitch_shift_ratio)
+                    
+                    logging.info(f"Pitch shifting {unit.unit_id}: {unit.pitch_shift_ratio:.2f}x ({semitones:+.1f} semitones)")
+                    audio = psola_shift(audio, sr=self.sr, semitones=semitones, preserve_formants=True)
+                except Exception as e:
+                    logging.warning(f"Pitch shift failed for {unit.unit_id}: {e}, using original audio")
+            
             return audio
             
         except Exception as e:
